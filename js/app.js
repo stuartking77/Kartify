@@ -414,11 +414,12 @@ function renderSessionForm(m, s) {
       ${FIELDS.map((f) => rowHTML(f, s, inh)).join('')}
       ${idx > 0 ? '<div class="mute form-foot">Only enter what changes. Blank means the same as before.</div>' : ''}
     </div>
+    ${[['notes', 'Driving Notes', 'How did it feel? What changed?'], ['otherNotes', 'Other Notes', 'Anything else: weather, track, kart…']].map(([k, title, ph]) => `
     <div class="card">
-      <div class="notes-head"><h3>Notes</h3>
-        <button type="button" id="dictate" class="sm dictate" aria-label="Dictate notes">🎤</button></div>
-      <textarea id="notes" rows="5" placeholder="How did it feel? What changed?">${esc(s.notes)}</textarea>
-    </div>`;
+      <div class="notes-head"><h3>${title}</h3>
+        <button type="button" class="sm dictate" data-dictate="${k}" aria-label="Dictate ${title}">🎤</button></div>
+      <textarea data-notes="${k}" rows="5" placeholder="${ph}">${esc(s[k] || '')}</textarea>
+    </div>`).join('')}`;
 
   const changed = () => { touch(m); markChip(m, s); renderChanges(m, s); };
 
@@ -500,16 +501,16 @@ function renderSessionForm(m, s) {
   document.getElementById('loadSetup').onclick = () => loadSetupSheet(m, s);
 
   renderChanges(m, s);
-  document.getElementById('notes').addEventListener('input', (e) => {
-    s.notes = e.target.value; touch(m); markChip(m, s);
-  });
+  $app.querySelectorAll('textarea[data-notes]').forEach((ta) => ta.addEventListener('input', () => {
+    s[ta.dataset.notes] = ta.value; touch(m); markChip(m, s);
+  }));
   // Voice notes use the iPhone keyboard's own dictation (reliable, no repeated mic prompts).
-  document.getElementById('dictate').addEventListener('click', () => {
-    const ta = document.getElementById('notes');
+  $app.querySelectorAll('[data-dictate]').forEach((b) => b.addEventListener('click', () => {
+    const ta = $app.querySelector(`textarea[data-notes="${b.dataset.dictate}"]`);
     ta.focus();
     ta.setSelectionRange(ta.value.length, ta.value.length);
     toast('Tap the 🎤 on the keyboard to dictate');
-  });
+  }));
 
 }
 
@@ -585,8 +586,9 @@ function renderGrid(m) {
             }).join('')}</tr>`).join('')}
           <tr class="sub"><th class="stick"></th>${cols.map(() => '<th>F</th><th class="edge">R</th>').join('')}</tr>
           ${FIELDS.map(rowFor).join('')}
-          <tr><th class="stick">Notes</th>${cols.map((s) =>
-            `<td colspan="2" class="note edge">${esc(s.notes)}</td>`).join('')}</tr>
+          ${[['notes', 'Driving Notes'], ['otherNotes', 'Other Notes']].map(([k, t]) => `
+          <tr><th class="stick">${t}</th>${cols.map((s) =>
+            `<td colspan="2" class="note edge">${esc(s[k] || '')}</td>`).join('')}</tr>`).join('')}
         </tbody>
       </table>
     </div>`;
@@ -1049,6 +1051,7 @@ function openMenu(m, sess) {
     if (a === 'clearSession' && confirm(`Clear "${label(m, sess)}"? Its changes, times and notes are removed, so it goes back to the setup carried from before. The tab and its name stay.`)) {
       sess.values = {};
       sess.notes = '';
+      sess.otherNotes = '';
       sess.tyres = [];
       sess.fuel = {};
       touch(m);

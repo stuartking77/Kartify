@@ -99,6 +99,7 @@ export function sessionHasData(session) {
   if ((session.tyres || []).some(tyreHasData)) return true;
   if (fuelHasData(session.fuel)) return true;
   if (session.notes && session.notes.trim()) return true;
+  if (session.otherNotes && session.otherNotes.trim()) return true;
   if (TIMES.some((t) => getVal(session, t))) return true;
   return FIELDS.some((f) => f.sides.some((side) => display(session, f, side)));
 }
